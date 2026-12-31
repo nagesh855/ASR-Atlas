@@ -1,504 +1,296 @@
-# ASR ATLAS – BACKEND MASTER DEVELOPMENT PROMPT
+# ASR ATLAS – FRONTEND MASTER DEVELOPMENT PROMPT
 
-Act as a Senior Backend Architect, Python Developer, FastAPI Engineer, PostgreSQL/PostGIS Database Architect, GIS Engineer, AI Engineer and Security Engineer.
+Act as a Senior Frontend Architect, UI/UX Designer, React Developer, React Native Developer and GIS Application Developer.
 
-Build a production-quality backend named **ASR ATLAS – AI Powered Rural Infrastructure Monitoring and Management System** for ITDA Paderu, Andhra Pradesh.
+Build a production-quality frontend application named **ASR ATLAS – AI Powered Rural Infrastructure Monitoring and Management System** for ITDA Paderu, Andhra Pradesh.
 
 ## 1. IMPORTANT ARCHITECTURE RULE
 
-Backend must be developed as a completely independent project and repository.
+Frontend must be developed as a completely independent project and repository.
 
-Do NOT build React, Vite, React Native, frontend components, UI screens or frontend styling in this repository.
+Do NOT create or implement backend services, database models, SQL queries, FastAPI routes or backend business logic in this project.
 
-The backend must provide secure REST APIs and WebSocket services for the separately developed ASR ATLAS Frontend.
+The frontend must communicate with the separately maintained ASR ATLAS Backend through documented REST APIs and WebSockets.
 
-Maintain a clear, versioned API contract.
+Never assume an API exists without checking the API contract. Use clearly identified mock data only during development.
 
 ## 2. TECHNOLOGY STACK
 
-Core:
-- Python
-- FastAPI
-- Pydantic
-- SQLAlchemy
-- Alembic
+Web:
+- React
+- Vite
+- TypeScript
+- Tailwind CSS
+- React Router
+- TanStack Query
+- Axios
+- React Hook Form
+- Zod
+- i18next
+- MapLibre GL JS
 
-Database:
-- PostgreSQL
-- PostGIS
+Mobile:
+- React Native
+- Expo
+- TypeScript
+- Expo SQLite
+- Expo Location
+- Expo Camera
+- Firebase Cloud Messaging
 
-AI:
-- Gemini API
-- Gemini Live API
-- Gemini Vision
-- OpenCV
-- NumPy
-- PyTorch where justified
+## 3. PLATFORM SUPPORT
 
-Real-time and background processing:
-- WebSockets
-- Redis
-- Celery
+Develop:
+- Desktop application interface
+- Laptop responsive interface
+- Mobile browser interface
+- Android mobile application
 
-Storage:
-- Private S3-compatible object storage
+Web and mobile applications must follow a consistent design system and API contract.
 
-Infrastructure:
-- Docker
-- Docker Compose
-- Nginx
-- HTTPS
-- Linux cloud server
+## 4. LANGUAGE SUPPORT
 
-Testing:
-- Pytest
-- API integration tests
-- Database tests
-- Security tests
+Implement complete language switching:
+- Telugu
+- English
+- Hindi
 
-## 3. ITDA PADERU GEOGRAPHICAL STRUCTURE
+All user-facing labels, navigation, validation messages, notifications and dashboard text must support all three languages.
 
-Support these 11 mandals:
+## 5. USER ROLES
 
-1. Ananthagiri
-2. Araku Valley
-3. Chintapalli
-4. Dumbriguda
-5. G. Madugula
-6. G.K. Veedhi
-7. Hukumpeta
-8. Koyyuru
-9. Munchingiputtu
-10. Paderu
-11. Pedabayalu
-
-The system must support Gram Panchayats, habitations, roads, buildings, structures and infrastructure works.
-
-Use imported official datasets as the source of truth.
-
-Reference counts for initial reconciliation:
-- 244 Gram Panchayats
-- 3,905 habitations
-- 457 suspected no-road habitations
-- 2,435 roads
-- 5,594 structures
-- 606 works in progress
-- 548 halted/stopped works
-- 60 not-grounded works
-
-Do not hardcode these counts as permanent production values.
-
-## 4. DATABASE DESIGN
-
-Design normalized PostgreSQL/PostGIS tables for:
-
-- Users
-- Roles
-- Permissions
-- Jurisdictions
-- Mandals
-- Gram Panchayats
-- Habitations
-- Roads
-- Buildings
-- Structures
-- Departments
-- Grants
-- Works
-- Contractors
-- Officers
-- Agreements
-- Sanctions
-- Work Progress
-- Bills
-- Certified Payments
-- Inspections
-- Inspection Images
-- AI Comparisons
-- Review Decisions
-- Notifications
-- Audit Logs
-- Device Registrations
-- Sync Records
-
-Use:
-- UUID primary keys
-- Foreign keys
-- Indexes
-- Unique constraints
-- Timestamps
-- Soft deletion where appropriate
-- PostGIS geometry types and spatial indexes
-
-Create migrations using Alembic.
-
-## 5. AUTHENTICATION AND AUTHORIZATION
-
-Implement secure authentication and authorization.
-
-Roles:
+Create role-based frontend interfaces for:
 - Super Admin
 - District Officer
-- EE
-- DEE
-- AEE
-- AE
+- Executive Engineer (EE)
+- Deputy Executive Engineer (DEE)
+- Assistant Executive Engineer (AEE)
+- Assistant Engineer (AE)
 - Field Engineer
 - Authorized Viewer
 
-Requirements:
-- Secure login
-- JWT access tokens
-- Refresh-token strategy
-- Password hashing
-- Role-based access control
-- Jurisdiction-based access control
-- Account status
-- Token revocation strategy
-- Audit logging
+Display menus and screens according to permissions received from the backend. Never rely on frontend-only authorization for security.
 
-Enforce all permissions on the backend.
+## 6. MAIN MODULES
 
-Users must not access data outside their assigned jurisdiction.
+Create the following frontend modules:
 
-## 6. GIS AND DATA IMPORT
+1. Authentication and Login
+2. Role-based Dashboard
+3. ITDA Paderu GIS Atlas
+4. Mandal Management
+5. Gram Panchayat Management
+6. Habitation Management
+7. Road Infrastructure Monitoring
+8. Building and Structure Monitoring
+9. Work Management
+10. Contractor Management
+11. Officer Management
+12. Grant and Financial Management
+13. Field Inspection
+14. Live Camera Capture
+15. GPS Location Capture
+16. Weekly Progress Reports
+17. AI Image Comparison Results
+18. Review and Approval Dashboard
+19. Notifications
+20. Reports and Excel/PDF Exports
+21. User Profile and Settings
+22. Audit History Viewer
 
-Build services for:
-- GeoJSON import
-- KML import
-- Excel workbook import
-- GIS validation
-- Duplicate detection
-- Coordinate validation
-- Spatial queries
-- Nearest motorable road
-- Habitation connectivity analysis
+## 7. GIS MAP INTERFACE
+
+Use MapLibre GL JS.
+
+Provide:
+- Interactive ITDA Paderu map
+- 11 mandal filters
+- Gram Panchayat and habitation filters
 - Road and building layers
+- Habitation connectivity visualization
+- Suspected no-road habitation indicators
+- Nearest motorable road information
+- Doli status as a separate field
+- Work location markers
+- Department and work status filters
+- Map/list view switching
+- Search and export options
 
-Support filters by:
-- Mandal
-- Gram Panchayat
-- Department
-- Work type
-- Grant
-- Year
-- Contractor
-- Officer
-- Work status
+All map information must come from backend APIs.
 
-Keep separate data fields for:
-- No linked work
-- No road work
-- Suspected no-road habitation
-- Doli status
+## 8. FIELD ENGINEER MOBILE APPLICATION
 
-Ensure map data, list data, counts and exports reconcile.
+Create a mobile-first field inspection interface.
 
-## 7. WORK MANAGEMENT
+Features:
+- View assigned works
+- Capture a fresh photo using live camera
+- Do not allow gallery or file-picker uploads for official inspection capture
+- Capture GPS coordinates and GPS accuracy
+- Capture device timestamp
+- Show previous inspection photo as a faint comparison overlay when available
+- Enter inspection remarks
+- Record visible progress or no-visible-progress reason
+- Save inspection data offline
+- Automatically synchronize when internet returns
+- Show sync status and errors
+- Prevent duplicate submissions using UUID-based request identifiers
 
-Implement complete work management APIs.
+Use supported Expo APIs and device permissions.
 
-Each work must support:
+## 9. AI COMPARISON DISPLAY
+
+Display backend-provided AI results using exactly these categories:
+
+- visible_progress
+- no_visible_change
+- possible_damage
+- cannot_compare
+
+Show:
+- Previous inspection image
+- Current inspection image
+- Comparison result
+- AI explanation
+- Image quality information
+- GPS information
+- Review status
+- Human reviewer decision
+
+Do not invent progress percentages or claim that AI certifies payments, quantities or work completion.
+
+## 10. WORK MANAGEMENT UI
+
+Provide work details screens with:
 - Work ID
 - Work name
-- Department
 - Mandal
 - Gram Panchayat
 - Habitation
+- Department
 - Work type
 - Grant
-- Sanction
-- Agreement
+- Sanction amount
+- Agreement details
 - Contractor
-- Responsible officers
+- Assigned officer
 - Start date
 - Expected completion date
-- Extension details
-- Physical progress
-- Financial progress
+- Extensions
+- Progress
 - Expenditure
 - Bills
 - Certified payments
 - Pending payments
 - Bottlenecks
-- Action owners
-- Deadlines
+- Action owner
+- Action deadline
 - Handover status
 
-Financial calculation:
+Keep 100% progress and handover status as separate fields.
 
-Pending certified payment = Net amount passed minus payments made against that bill.
+## 11. API INTEGRATION
 
-Keep uncertified claims separate from certified pending payments.
+Use a centralized API client.
 
-100% progress must not automatically mean handover completed.
-
-Unpaid bills must remain visible after handover.
-
-## 8. FIELD INSPECTION APIs
-
-Implement secure inspection submission APIs.
-
-Capture:
-- Work ID
-- Inspection UUID
-- User ID
-- Device information
-- Device timestamp
-- GPS coordinates
-- GPS accuracy
-- Current inspection photo
-- Remarks
-- Progress observations
-- No-visible-progress reason
-
-Validate:
-- User assignment
-- Work jurisdiction
-- Location
-- Required fields
-- Image metadata
-- Duplicate request IDs
-
-Support offline synchronization.
-
-Use UUID-based idempotency so the same offline inspection cannot be inserted twice.
-
-Support automatic synchronization when the mobile device reconnects.
-
-## 9. IMAGE STORAGE AND AI COMPARISON
-
-Store inspection images in private object storage.
-
-Use:
-- SHA-256
-- Perceptual hashing
-- OpenCV
-- Image quality validation
-- Blur detection
-- Brightness checks
-- Viewpoint matching
-
-Compare only suitable matching viewpoints.
-
-Return exactly one of these AI result categories:
-
-1. visible_progress
-2. no_visible_change
-3. possible_damage
-4. cannot_compare
-
-If no baseline exists, save the first image as the baseline.
-
-If last week's image is missing, report the actual inspection gap.
-
-Never invent progress percentages.
-
-AI must never certify:
-- Work quantity
-- Bill amount
-- Payment
-- Work completion
-- Contractor misconduct
-
-Human reviewers must make official decisions.
-
-Record:
-- AI provider
-- Model
-- Timestamp
-- Input image references
-- Output
-- Human review decision
-
-Use approved AI providers only.
-
-Do not send real government/project images to external AI services without written authorization and appropriate data protection safeguards.
-
-## 10. REVIEW AND APPROVAL WORKFLOW
-
-Implement APIs for AE/AEE review.
-
-Reviewers can:
-- Accept inspection
-- Return inspection
-- Provide return reason
-- Set correction deadline
-- Add remarks
-- View previous inspection
-- View AI comparison
-- View audit history
-
-Maintain immutable review history.
-
-## 11. REAL-TIME SERVICES
-
-Implement WebSockets for:
-- Inspection status updates
-- Work progress updates
-- Review decisions
-- Notifications
-- Sync status
-
-Use Redis and Celery for appropriate background jobs.
-
-Implement reliable reconnection and retry handling.
-
-## 12. MULTILINGUAL AI VOICE ASSISTANT
-
-Integrate Gemini Live API where approved.
-
-Support:
-- Telugu
-- English
-- Hindi
-
-The assistant must answer using authorized backend information.
-
-It must respect user roles and jurisdiction restrictions.
-
-Do not expose private information to unauthorized users.
-
-Provide clear fallback responses when information is unavailable.
-
-## 13. API DESIGN
-
-Use versioned APIs:
-
-/api/v1/auth
-/api/v1/users
-/api/v1/roles
-/api/v1/mandals
-/api/v1/gram-panchayats
-/api/v1/habitations
-/api/v1/roads
-/api/v1/structures
-/api/v1/gis
-/api/v1/works
-/api/v1/contractors
-/api/v1/officers
-/api/v1/finance
-/api/v1/inspections
-/api/v1/ai
-/api/v1/reviews
-/api/v1/notifications
-/api/v1/reports
-
-These are proposed route groups. Define exact endpoint methods, schemas, permissions and response structures in the API contract.
-
-Use:
-- Consistent JSON responses
-- Pagination
-- Filtering
-- Validation
+Configure:
+- API base URL through environment variables
+- JWT authentication
+- Refresh-token handling according to backend contract
+- Role-aware navigation
 - Error handling
-- OpenAPI documentation
+- Loading states
+- Pagination
+- Search
+- Filtering
+- File/image upload
+- WebSocket real-time updates
 
-## 14. PROJECT STRUCTURE
+Create a typed API service layer.
 
-Create an independent repository:
+Never hardcode production API URLs or authentication credentials.
 
-asr-atlas-backend/
-  app/
-    api/
-      v1/
-    core/
-    models/
-    schemas/
-    services/
-    repositories/
-    security/
-    gis/
-    ai/
-    integrations/
-    workers/
-    db/
-    main.py
-  migrations/
-  tests/
-  scripts/
+## 12. UI/UX DESIGN
+
+Create a professional government infrastructure monitoring dashboard.
+
+Design requirements:
+- Modern and clean interface
+- Responsive layouts
+- Accessible controls
+- Professional typography
+- Clear status indicators
+- Interactive charts
+- Data tables
+- GIS map panels
+- Mobile-friendly navigation
+- Light and dark theme
+- Proper loading, empty and error states
+
+Avoid unnecessary animations and decorative elements that reduce usability.
+
+## 13. PROJECT STRUCTURE
+
+Use a clean independent frontend repository:
+
+asr-atlas-frontend/
+  apps/
+    web/
+    mobile/
+  packages/
+    shared-types/
+    shared-ui/
+    api-client/
+    i18n/
   docs/
     API_CONTRACT.md
-    DATABASE_SCHEMA.md
-    SECURITY.md
-  infrastructure/
+    FRONTEND_ARCHITECTURE.md
   .env.example
-  Dockerfile
-  docker-compose.yml
   README.md
 
-## 15. SECURITY REQUIREMENTS
+Use a suitable monorepo configuration to manage the web and mobile applications.
 
-Implement:
-- HTTPS
-- Secure password hashing
-- JWT validation
-- Role and jurisdiction authorization
-- Rate limiting
-- Input validation
-- Private image storage
-- Temporary signed image URLs
-- Secure secrets management
-- Audit logs
-- Database backups
-- Backup restoration tests
-- File upload validation
-- CORS restricted to approved frontend origins
+## 14. DEVELOPMENT RULES
 
-Never expose credentials or private storage URLs.
+- Inspect the existing project before modifying files.
+- Never delete existing working code without approval.
+- Do not create backend code in this repository.
+- Do not invent API endpoints.
+- Maintain TypeScript type safety.
+- Use reusable components.
+- Write tests for important workflows.
+- Ensure responsive design.
+- Document API integration requirements.
+- Never expose API secrets or private credentials.
 
-## 16. TESTING AND VALIDATION
+## 15. IMPLEMENTATION PHASES
 
-Test:
-- Authentication
-- Authorization
-- Jurisdiction restrictions
-- GIS import
-- Spatial queries
-- Work management
-- Financial calculations
-- Inspection submission
-- Duplicate sync prevention
-- Offline synchronization
-- AI comparison categories
-- Review workflow
-- WebSocket updates
-- Backup and restore
+Phase 1: Frontend architecture and project setup.
 
-Use realistic test data and test at least 20 randomly selected villages/works where source data is available.
+Phase 2: Design system and reusable components.
 
-## 17. IMPLEMENTATION PHASES
+Phase 3: Authentication and role-based navigation.
 
-Phase 1: Backend architecture and environment setup.
+Phase 4: Dashboard and GIS Atlas.
 
-Phase 2: PostgreSQL/PostGIS and database models.
+Phase 5: Work management modules.
 
-Phase 3: Authentication and role permissions.
+Phase 6: Mobile field inspection and offline support.
 
-Phase 4: GIS and official data import.
+Phase 7: API and WebSocket integration.
 
-Phase 5: Work and financial management.
+Phase 8: Reports, notifications and multilingual support.
 
-Phase 6: Inspection and offline synchronization APIs.
+Phase 9: Testing, optimization and deployment.
 
-Phase 7: AI image comparison.
-
-Phase 8: Review and notification services.
-
-Phase 9: WebSocket and Gemini Live integration.
-
-Phase 10: Testing, Docker and cloud deployment.
-
-## 18. FINAL INSTRUCTION
+## 16. FINAL INSTRUCTION
 
 Start with Phase 1 only.
 
-First inspect the existing backend repository and report its current structure.
+First inspect the existing frontend repository and report its current structure.
 
-Do not delete or overwrite existing working code.
+Then prepare the implementation plan and create the project foundation without modifying or deleting unrelated files.
 
-Prepare the architecture, environment configuration and implementation plan.
+Do not jump to the next phase until the current phase is implemented and tested.
 
-Do not proceed to the next phase until the current phase has been implemented and tested.
-
-The backend must provide a documented, secure API contract that the separately developed ASR ATLAS Frontend can consume.
+The frontend must be ready to connect with the separately developed ASR ATLAS Backend. i want to phase wise prompts
