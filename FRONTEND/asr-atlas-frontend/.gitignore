@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.expo/
+.expo-shared/
+coverage/
+*.tsbuildinfo
+.env*
+!.env.example
+*.log
+*.jks
+*.keystore
+.DS_Store

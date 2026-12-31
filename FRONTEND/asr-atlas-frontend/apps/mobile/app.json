@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "ASR ATLAS",
+    "slug": "asr-atlas",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "org.itda.asratlas",
+      "adaptiveIcon": {
+        "backgroundColor": "#12372A"
+      }
+    },
+    "plugins": [
+      "expo-sqlite",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow ASR ATLAS to capture fresh field inspection photos.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow ASR ATLAS to record the inspection location."
+        }
+      ]
+    ]
+  }
+}
