@@ -1,0 +1,269 @@
+.management-page {
+  display: grid;
+  gap: 18px;
+  color: var(--ds-text);
+}
+.management-page .ds-page-heading {
+  margin-bottom: 2px;
+}
+
+.management-heading {
+  align-items: flex-end;
+}
+
+.management-heading__description {
+  margin: 7px 0 0;
+  color: var(--ds-text-muted);
+  font-size: 13px;
+}
+
+.management-demo-notice {
+  padding: 12px 14px;
+  border: 1px solid #e8d5a4;
+  border-radius: 8px;
+  background: #fff8e8;
+  color: #624b17;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+:root[data-theme="dark"] .management-demo-notice {
+  border-color: #725d2b;
+  background: #342c1b;
+  color: #f1d998;
+}
+
+.management-card {
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.management-filters {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) repeat(2, minmax(170px, 220px));
+  gap: 12px;
+  align-items: end;
+  padding: 18px 18px 12px;
+  border-bottom: 1px solid var(--ds-border);
+  background: var(--ds-panel-muted);
+}
+.management-filters--inspections {
+  grid-template-columns: minmax(220px, 420px);
+}
+
+.management-filter {
+  display: grid;
+  gap: 6px;
+  color: var(--ds-text-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.management-result-count {
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--ds-border);
+  color: var(--ds-text-muted);
+  font-size: 12px;
+}
+
+.management-record-name,
+.management-record-link {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+.management-record-name span,
+.management-record-link span {
+  color: var(--ds-text-muted);
+  font-size: 11px;
+}
+
+.management-record-link {
+  color: var(--ds-brand);
+  text-decoration: none;
+}
+
+.management-record-link:hover {
+  text-decoration: underline;
+}
+
+.management-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.management-row-actions .ds-button {
+  min-height: 32px;
+  padding: 5px 7px;
+  font-size: 11px;
+}
+
+.management-form {
+  padding: 0;
+}
+
+.management-form__notice {
+  margin: 0;
+  padding: 10px;
+  border-radius: 6px;
+  background: var(--ds-panel-muted);
+  color: var(--ds-text-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.management-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+  border-top: 1px solid var(--ds-border);
+}
+
+.management-detail-grid > div {
+  min-width: 0;
+  padding: 13px 15px;
+  border-bottom: 1px solid var(--ds-border);
+}
+
+.management-detail-grid > div:nth-child(odd) {
+  border-right: 1px solid var(--ds-border);
+}
+
+.management-detail-grid dt {
+  margin-bottom: 5px;
+  color: var(--ds-text-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.management-detail-grid dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--ds-text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.management-detail-grid__wide {
+  grid-column: 1 / -1;
+}
+
+.work-detail-card {
+  overflow: hidden;
+}
+
+.work-detail-progress {
+  display: grid;
+  gap: 11px;
+  padding: 20px;
+  border-bottom: 1px solid var(--ds-border);
+}
+
+.work-detail-progress > div:first-child {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  color: var(--ds-text-muted);
+  font-size: 12px;
+}
+
+.work-detail-progress > div:first-child strong {
+  color: var(--ds-text);
+  font-size: 20px;
+}
+
+.work-detail-progress__track {
+  height: 9px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--ds-border);
+}
+
+.work-detail-progress__track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #23865b;
+}
+
+.work-detail-statuses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.work-detail-statuses > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ds-text-muted);
+  font-size: 12px;
+}
+
+.work-detail-progress p {
+  margin: 0;
+  color: var(--ds-text-muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.work-field-grid {
+  border-top: 0;
+}
+
+.work-field-grid > div:nth-child(odd) {
+  border-right: 0;
+}
+
+.work-field-grid > div:nth-child(4n + 1),
+.work-field-grid > div:nth-child(4n + 2) {
+  background: var(--ds-panel-muted);
+}
+
+@media (max-width: 760px) {
+  .management-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .management-heading > .ds-button,
+  .management-heading > a {
+    align-self: stretch;
+    justify-content: center;
+  }
+
+  .management-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .management-card .ds-table-wrap {
+    overflow-x: auto;
+  }
+
+  .management-card .ds-table {
+    min-width: 740px;
+  }
+}
+
+@media (max-width: 520px) {
+  .management-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .management-detail-grid > div:nth-child(odd) {
+    border-right: 0;
+  }
+
+  .management-detail-grid__wide {
+    grid-column: auto;
+  }
+
+  .work-detail-statuses {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 9px;
+  }
+}
