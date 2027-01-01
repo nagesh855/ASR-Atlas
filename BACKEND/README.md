@@ -47,6 +47,11 @@ py -3.14 -m venv .venv
 Copy-Item .env.example .env
 ```
 
+## Supplied ASR source GIS data
+
+For the source KML/workbook import, follow [docs/OFFICIAL_SOURCE_GIS.md](docs/OFFICIAL_SOURCE_GIS.md).
+The Atlas displays an imported source snapshot; it is not a live field-data feed.
+
 Start PostgreSQL/PostGIS:
 
 ```powershell

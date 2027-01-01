@@ -9,6 +9,7 @@ from app.db.models import (
     GramPanchayat,
     Habitation,
     Mandal,
+    OfficialSourceFeature,
     Road,
     Structure,
     Work,
@@ -25,15 +26,12 @@ LAYER_MODELS = {
     "buildings": Building,
     "structures": Structure,
     "works": Work,
+    "source_records": OfficialSourceFeature,
 }
 
 
 def _model_to_feature(item, layer: str) -> dict:
     geom = item.geom
-    if geom is None:
-        return {"type": "Feature", "properties": {}, "geometry": None}
-    from geoalchemy2.shape import to_shape
-    shape = to_shape(geom)
     properties = {
         key: value
         for key, value in vars(item).items()
@@ -43,16 +41,20 @@ def _model_to_feature(item, layer: str) -> dict:
         key: str(value) if isinstance(value, UUID) else value
         for key, value in properties.items()
     }
+    if geom is None:
+        return {
+            "type": "Feature",
+            "id": str(item.id),
+            "properties": properties,
+            "geometry": None,
+        }
+    from geoalchemy2.shape import to_shape
+    geometry = to_shape(geom).__geo_interface__
     return {
         "type": "Feature",
         "id": str(item.id),
         "properties": properties,
-        "geometry": {
-            "type": shape.geom_type,
-            "coordinates": list(shape.coords)
-            if shape.geom_type == "LineString"
-            else shape.__geo_interface__["coordinates"],
-        },
+        "geometry": geometry,
     }
 
 
@@ -91,12 +93,22 @@ def layer_features(
             )
         if request.layer == "works" and request.contractor_id:
             from app.db.models import Agreement
+
             statement = statement.where(
                 Work.id.in_(
                     select(Agreement.work_id).where(
                         Agreement.contractor_id == request.contractor_id
                     )
                 )
+            )
+    if request.layer == "source_records":
+        if request.source_group:
+            statement = statement.where(
+                OfficialSourceFeature.source_group == request.source_group
+            )
+        if request.source_layer:
+            statement = statement.where(
+                OfficialSourceFeature.source_layer == request.source_layer
             )
     mandal_column = (
         model.mandal_id
@@ -128,6 +140,12 @@ def layer_features(
         return {"type": "FeatureCollection", "features": [], "count": 0, "generated_at": datetime.now(UTC)}
     if condition is not None:
         statement = statement.where(condition)
+    if request.layer == "source_records":
+        statement = statement.order_by(
+            OfficialSourceFeature.source_group,
+            OfficialSourceFeature.source_layer,
+            OfficialSourceFeature.source_key,
+        )
     statement = statement.limit(request.limit)
     items = list(db.scalars(statement))
     features = [_model_to_feature(item, request.layer) for item in items]

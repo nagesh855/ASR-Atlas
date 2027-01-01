@@ -6,7 +6,7 @@ export const loginSchema = z.object({
     .trim()
     .min(3, "validation.identifierRequired")
     .max(254, "validation.identifierTooLong"),
-  password: z.string().min(8, "validation.passwordMin").max(128, "validation.passwordTooLong"),
+  password: z.string().min(12, "validation.passwordMin").max(128, "validation.passwordTooLong"),
   remember: z.boolean(),
 });
 

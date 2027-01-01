@@ -239,6 +239,9 @@
 .legend-dot--suspected {
   background: #d5892e;
 }
+.legend-dot--source {
+  background: #2675a6;
+}
 .legend-line {
   width: 16px;
   height: 3px;

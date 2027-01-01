@@ -57,6 +57,7 @@ vi.mock("maplibre-gl", () => {
       return mapHarness.selectedFeature ? [mapHarness.selectedFeature] : [];
     }
     resize() {}
+    fitBounds() {}
     remove() {}
   }
   return {
@@ -81,6 +82,7 @@ describe("MapLibre schematic renderer", () => {
       work: true,
       habitation: true,
       connectivity: true,
+      source: true,
     };
     render(
       <DistrictMap
@@ -103,6 +105,9 @@ describe("MapLibre schematic renderer", () => {
           "demo-habitation",
           "demo-suspected",
           "demo-connectivity",
+          "source-polygons",
+          "source-lines",
+          "source-points",
         ]),
       );
     });
@@ -124,6 +129,7 @@ describe("MapLibre schematic renderer", () => {
       work: true,
       habitation: true,
       connectivity: true,
+      source: true,
     };
     const { rerender } = render(
       <DistrictMap
@@ -133,7 +139,7 @@ describe("MapLibre schematic renderer", () => {
       />,
     );
 
-    await waitFor(() => expect(mapHarness.instance?.addedLayers.length).toBe(6));
+    await waitFor(() => expect(mapHarness.instance?.addedLayers.length).toBe(9));
     rerender(
       <DistrictMap
         features={demoAtlasData.features as AtlasFeature[]}

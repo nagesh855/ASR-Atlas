@@ -6,6 +6,9 @@ import { useTranslation } from "react-i18next";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { z } from "zod";
 import { translateDemoLabel } from "@asr-atlas/i18n";
+import { demoDataEnabled } from "../../api/runtime";
+import { BackendReviewQueue } from "./BackendReviewQueue";
+import { BackendInspectionsPage } from "./BackendInspectionsPage";
 import {
   Badge,
   Button,
@@ -24,6 +27,7 @@ import {
 } from "@asr-atlas/shared-ui";
 import { useAuth } from "../../auth/AuthContext";
 import { demoDashboardData } from "../dashboard/demoData";
+import { BackendWorkDetailPage, BackendWorksPage } from "./BackendWorkPages";
 import {
   filterAndPaginateRecords,
   mockManagementApi,
@@ -125,6 +129,14 @@ function getBadgeTone(status: string): "neutral" | "blue" | "green" | "amber" | 
 }
 
 export function ManagementPage({ resource }: { resource: ResourceId }) {
+  return !demoDataEnabled && resource === "works" ? (
+    <BackendWorksPage />
+  ) : (
+    <DemoManagementPage resource={resource} />
+  );
+}
+
+function DemoManagementPage({ resource }: { resource: ResourceId }) {
   const { t } = useTranslation();
   const { hasPermission } = useAuth();
   const config = resourceConfig[resource];
@@ -457,6 +469,10 @@ export function ManagementPage({ resource }: { resource: ResourceId }) {
 }
 
 export function InspectionsPage() {
+  return demoDataEnabled ? <DemoInspectionsPage /> : <BackendInspectionsPage />;
+}
+
+function DemoInspectionsPage() {
   const { t } = useTranslation();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -542,6 +558,10 @@ export function InspectionsPage() {
 }
 
 export function WorkDetailPage() {
+  return demoDataEnabled ? <DemoWorkDetailPage /> : <BackendWorkDetailPage />;
+}
+
+function DemoWorkDetailPage() {
   const { t } = useTranslation();
   const { workId } = useParams();
   const { hasPermission } = useAuth();
@@ -663,6 +683,12 @@ export function WorkDetailPage() {
 type ReviewDecision = "Approved (demo)" | "Changes requested (demo)";
 
 export function ApprovalQueuePage() {
+  const { hasPermission } = useAuth();
+  if (!hasPermission("reviews:view")) return <Navigate to="/unauthorized" replace />;
+  return demoDataEnabled ? <DemoApprovalQueuePage /> : <BackendReviewQueue />;
+}
+
+function DemoApprovalQueuePage() {
   const { t } = useTranslation();
   const { hasPermission } = useAuth();
   const queryClient = useQueryClient();

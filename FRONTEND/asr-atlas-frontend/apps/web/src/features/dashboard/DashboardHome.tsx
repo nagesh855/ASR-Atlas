@@ -191,6 +191,7 @@ export function DashboardHome() {
     work: true,
     habitation: true,
     connectivity: true,
+    source: false,
   };
 
   return (

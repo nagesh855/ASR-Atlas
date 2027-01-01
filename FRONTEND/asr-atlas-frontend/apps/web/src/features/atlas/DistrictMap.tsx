@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
+import type { Feature, FeatureCollection, Geometry } from "geojson";
 import { useTranslation } from "react-i18next";
-import {
-  asFeatureCollection,
-  type AtlasFeature,
-  type AtlasFeatureCollection,
-  type AtlasKind,
-  type AtlasProperties,
-} from "./atlasData";
+import { type AtlasFeature, type AtlasKind, type AtlasProperties } from "./atlasData";
 
 const sourceId = "demo-atlas";
-const selectableLayers = ["demo-work", "demo-building", "demo-habitation", "demo-suspected"];
+const selectableLayers = [
+  "demo-work",
+  "demo-building",
+  "demo-habitation",
+  "demo-suspected",
+  "source-points",
+  "source-lines",
+  "source-polygons",
+];
 
 interface DistrictMapProps {
   features: AtlasFeature[];
@@ -33,8 +36,62 @@ function createStyle() {
   };
 }
 
+function mapFeatureCollection(
+  features: AtlasFeature[],
+): FeatureCollection<Geometry, AtlasProperties> {
+  return {
+    type: "FeatureCollection",
+    features: features.filter(
+      (feature): feature is Feature<Geometry, AtlasProperties> => feature.geometry !== null,
+    ),
+  };
+}
+
+function mapBounds(features: AtlasFeature[]): [[number, number], [number, number]] | null {
+  let minLongitude = Number.POSITIVE_INFINITY;
+  let minLatitude = Number.POSITIVE_INFINITY;
+  let maxLongitude = Number.NEGATIVE_INFINITY;
+  let maxLatitude = Number.NEGATIVE_INFINITY;
+  function collect(value: unknown): void {
+    if (!Array.isArray(value)) return;
+    if (value.length >= 2 && typeof value[0] === "number" && typeof value[1] === "number") {
+      minLongitude = Math.min(minLongitude, value[0]);
+      minLatitude = Math.min(minLatitude, value[1]);
+      maxLongitude = Math.max(maxLongitude, value[0]);
+      maxLatitude = Math.max(maxLatitude, value[1]);
+      return;
+    }
+    value.forEach(collect);
+  }
+  for (const feature of features) {
+    const geometry = feature.geometry;
+    if (!geometry) continue;
+    switch (geometry.type) {
+      case "GeometryCollection":
+        geometry.geometries.forEach((child) =>
+          collect("coordinates" in child ? child.coordinates : null),
+        );
+        break;
+      case "Point":
+      case "MultiPoint":
+      case "LineString":
+      case "MultiLineString":
+      case "Polygon":
+      case "MultiPolygon":
+        collect("coordinates" in geometry ? geometry.coordinates : null);
+        break;
+    }
+  }
+  if (!Number.isFinite(minLongitude)) return null;
+  return [
+    [minLongitude, minLatitude],
+    [maxLongitude, maxLatitude],
+  ];
+}
+
 export function DistrictMap({ features, visibleLayers, onFeatureSelect }: DistrictMapProps) {
   const { t } = useTranslation();
+  const hasOfficialSources = features.some((feature) => feature.properties.sourceGroup);
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const featuresRef = useRef(features);
@@ -66,8 +123,8 @@ export function DistrictMap({ features, visibleLayers, onFeatureSelect }: Distri
           map = new maplibregl.Map({
             container: containerRef.current,
             style: createStyle(),
-            center: [0, 0],
-            zoom: 8.4,
+            center: [82.8, 18.2],
+            zoom: 7,
             minZoom: 6,
             maxZoom: 16,
             attributionControl: false,
@@ -88,7 +145,45 @@ export function DistrictMap({ features, visibleLayers, onFeatureSelect }: Distri
         map.on("load", () => {
           map?.addSource(sourceId, {
             type: "geojson",
-            data: asFeatureCollection(featuresRef.current) as AtlasFeatureCollection,
+            data: mapFeatureCollection(featuresRef.current),
+          });
+          map?.addLayer({
+            id: "source-polygons",
+            type: "fill",
+            source: sourceId,
+            filter: [
+              "all",
+              ["==", ["get", "kind"], "source"],
+              ["==", ["geometry-type"], "Polygon"],
+            ],
+            paint: {
+              "fill-color": "#398a72",
+              "fill-opacity": 0.14,
+              "fill-outline-color": "#35715f",
+            },
+          });
+          map?.addLayer({
+            id: "source-lines",
+            type: "line",
+            source: sourceId,
+            filter: [
+              "all",
+              ["==", ["get", "kind"], "source"],
+              ["==", ["geometry-type"], "LineString"],
+            ],
+            paint: { "line-color": "#2675a6", "line-width": 2.5 },
+          });
+          map?.addLayer({
+            id: "source-points",
+            type: "circle",
+            source: sourceId,
+            filter: ["all", ["==", ["get", "kind"], "source"], ["==", ["geometry-type"], "Point"]],
+            paint: {
+              "circle-radius": 5,
+              "circle-color": "#2675a6",
+              "circle-stroke-color": "#fff",
+              "circle-stroke-width": 1.5,
+            },
           });
           map?.addLayer({
             id: "demo-connectivity",
@@ -160,13 +255,18 @@ export function DistrictMap({ features, visibleLayers, onFeatureSelect }: Distri
               "circle-stroke-width": 2,
             },
           });
+          const bounds = mapBounds(featuresRef.current);
+          if (bounds) map?.fitBounds(bounds, { padding: 40, maxZoom: 11, duration: 0 });
           map?.on("click", (event) => {
             const feature = map?.queryRenderedFeatures(event.point, {
               layers: selectableLayers,
             })[0];
-            onFeatureSelectRef.current(
-              feature?.properties ? (feature.properties as AtlasProperties) : null,
+            const selected = featuresRef.current.find(
+              (item) =>
+                String(item.id ?? item.properties.id) ===
+                String(feature?.id ?? feature?.properties?.id),
             );
+            onFeatureSelectRef.current(selected?.properties ?? null);
           });
           setReady(true);
         });
@@ -194,7 +294,7 @@ export function DistrictMap({ features, visibleLayers, onFeatureSelect }: Distri
     const map = mapRef.current;
     if (!map || !ready) return;
     const source = map.getSource(sourceId) as GeoJSONSource | undefined;
-    source?.setData(asFeatureCollection(features) as AtlasFeatureCollection);
+    source?.setData(mapFeatureCollection(features));
   }, [features, ready]);
 
   useEffect(() => {
@@ -206,10 +306,16 @@ export function DistrictMap({ features, visibleLayers, onFeatureSelect }: Distri
       work: "demo-work",
       habitation: "demo-habitation",
       connectivity: "demo-connectivity",
+      source: "source-points",
     };
     for (const [kind, id] of Object.entries(layerIds) as Array<[AtlasKind, string]>) {
-      if (map.getLayer(id)) {
+      if (kind !== "source" && map.getLayer(id)) {
         map.setLayoutProperty(id, "visibility", visibleLayers[kind] ? "visible" : "none");
+      }
+    }
+    for (const id of ["source-points", "source-lines", "source-polygons"]) {
+      if (map.getLayer(id)) {
+        map.setLayoutProperty(id, "visibility", visibleLayers.source ? "visible" : "none");
       }
     }
     if (map.getLayer("demo-suspected")) {
@@ -234,7 +340,7 @@ export function DistrictMap({ features, visibleLayers, onFeatureSelect }: Distri
       className="atlas-map-canvas"
       data-testid="atlas-map-canvas"
       ref={containerRef}
-      aria-label={t("atlas.schematicMap")}
+      aria-label={t(hasOfficialSources ? "atlas.officialMap" : "atlas.schematicMap")}
     />
   );
 }

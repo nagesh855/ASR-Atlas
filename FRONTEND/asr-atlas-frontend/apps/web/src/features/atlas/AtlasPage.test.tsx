@@ -38,6 +38,8 @@ vi.mock("./DistrictMap", () => ({
   ),
 }));
 
+vi.mock("../../api/runtime", () => ({ demoDataEnabled: true }));
+
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(

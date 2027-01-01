@@ -19,17 +19,13 @@ import {
   contractorsService,
   dashboardService,
   financeService,
-  gisService,
   gramPanchayatsService,
   habitationsService,
   infrastructureService,
-  inspectionsService,
   mandalsService,
   officersService,
   reportsService,
   notificationsService,
-  reviewsService,
-  workManagementService,
   userManagementService,
   type UnconfiguredService,
 } from "@asr-atlas/api-client";
@@ -47,6 +43,10 @@ import {
   useToast,
 } from "@asr-atlas/shared-ui";
 import { demoDataEnabled } from "./api/runtime";
+import { gisService } from "./api/gis";
+import { inspectionApiService } from "./api/inspections";
+import { reviewApiService } from "./api/reviews";
+import { workApiService } from "./api/works";
 import { atlasI18nRuntime } from "./i18n";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import {
@@ -726,24 +726,39 @@ function ContractBoundRoute({
   children,
 }: {
   title: string;
-  service: UnconfiguredService;
+  service:
+    | UnconfiguredService
+    | typeof gisService
+    | typeof inspectionApiService
+    | typeof reviewApiService
+    | typeof workApiService;
   children: ReactNode;
 }) {
-  return demoDataEnabled ? <>{children}</> : <ApiUnavailablePage title={title} service={service} />;
+  return demoDataEnabled || service.configured ? (
+    <>{children}</>
+  ) : (
+    <ApiUnavailablePage title={title} service={service} />
+  );
 }
 
-const serviceByResource: Record<ResourceId, UnconfiguredService> = {
+const serviceByResource: Record<
+  ResourceId,
+  | UnconfiguredService
+  | typeof inspectionApiService
+  | typeof reviewApiService
+  | typeof workApiService
+> = {
   mandals: mandalsService,
   "gram-panchayats": gramPanchayatsService,
   habitations: habitationsService,
   roads: infrastructureService,
   buildings: infrastructureService,
-  works: workManagementService,
+  works: workApiService,
   contractors: contractorsService,
   officers: officersService,
   grants: financeService,
   finance: financeService,
-  reviews: reviewsService,
+  reviews: reviewApiService,
 };
 
 function PermissionPage({
@@ -878,7 +893,7 @@ export default function App() {
                         <PermissionPage title={t("management.workDetails")} permission="works:view">
                           <ContractBoundRoute
                             title={t("management.workDetails")}
-                            service={workManagementService}
+                            service={workApiService}
                           >
                             <WorkDetailPage />
                           </ContractBoundRoute>
@@ -895,7 +910,7 @@ export default function App() {
                         <PermissionPage title={t("nav.inspections")} permission="inspections:view">
                           <ContractBoundRoute
                             title={t("nav.inspections")}
-                            service={inspectionsService}
+                            service={inspectionApiService}
                           >
                             <InspectionsPage />
                           </ContractBoundRoute>
@@ -906,7 +921,7 @@ export default function App() {
                       path="/review"
                       element={
                         <PermissionPage title={t("nav.review")} permission="reviews:view">
-                          <ContractBoundRoute title={t("nav.review")} service={reviewsService}>
+                          <ContractBoundRoute title={t("nav.review")} service={reviewApiService}>
                             <ApprovalQueuePage />
                           </ContractBoundRoute>
                         </PermissionPage>

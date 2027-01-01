@@ -43,7 +43,7 @@ describe("application route integration", () => {
       target: { value: "super.admin" },
     });
     fireEvent.change(screen.getByLabelText("Password"), {
-      target: { value: "password123" },
+      target: { value: "password1234" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 

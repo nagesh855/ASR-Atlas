@@ -104,6 +104,34 @@
   padding: 0;
 }
 
+.review-detail {
+  display: grid;
+  gap: 16px;
+}
+
+.review-detail__section {
+  display: grid;
+  gap: 8px;
+}
+
+.review-detail__section h3,
+.review-detail__section p {
+  margin: 0;
+}
+
+.review-return-field {
+  display: grid;
+  gap: 6px;
+  color: var(--ds-text-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.review-return-field textarea,
+.review-return-field input {
+  width: 100%;
+}
+
 .management-form__notice {
   margin: 0;
   padding: 10px;
@@ -153,6 +181,25 @@
 
 .work-detail-card {
   overflow: hidden;
+}
+
+.management-bill-record {
+  padding: 14px 18px;
+  border-top: 1px solid var(--ds-border);
+}
+
+.management-bill-record h3,
+.management-bill-record p {
+  margin: 0 0 8px;
+}
+
+.management-bill-record ul {
+  display: grid;
+  gap: 5px;
+  margin: 8px 0 0;
+  padding-left: 20px;
+  color: var(--ds-text-muted);
+  font-size: 12px;
 }
 
 .work-detail-progress {
