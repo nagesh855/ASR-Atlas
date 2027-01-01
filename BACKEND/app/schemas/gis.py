@@ -17,7 +17,11 @@ class ImportResponse(BaseModel):
 
 
 class LayerRequest(BaseModel):
-    layer: str = Field(pattern="^(mandals|gram_panchayats|habitations|roads|buildings|structures|works)$")
+    layer: str = Field(
+        pattern="^(mandals|gram_panchayats|habitations|roads|buildings|structures|works|source_records)$"
+    )
+    source_group: str | None = Field(default=None, max_length=40)
+    source_layer: str | None = Field(default=None, max_length=128)
     mandal_id: UUID | None = None
     gram_panchayat_id: UUID | None = None
     habitation_id: UUID | None = None
@@ -28,7 +32,7 @@ class LayerRequest(BaseModel):
     work_type: str | None = None
     work_status: str | None = None
     year: int | None = Field(default=None, ge=1900, le=2100)
-    limit: int = Field(default=1000, ge=1, le=10000)
+    limit: int = Field(default=1000, ge=1, le=20000)
 
 
 class SpatialQueryRequest(BaseModel):

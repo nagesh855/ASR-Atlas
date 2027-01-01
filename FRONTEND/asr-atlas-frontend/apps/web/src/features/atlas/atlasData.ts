@@ -1,7 +1,13 @@
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import { demoMandals } from "../dashboard/demoData";
 
-export type AtlasKind = "road" | "building" | "work" | "habitation" | "connectivity";
+export type AtlasKind =
+  | "road"
+  | "building"
+  | "work"
+  | "habitation"
+  | "connectivity"
+  | "source";
 export type DemoWorkStatus = "Ongoing" | "Completed" | "Delayed";
 
 export interface AtlasProperties {
@@ -16,10 +22,17 @@ export interface AtlasProperties {
   suspectedNoRoad?: boolean;
   nearestMotorableRoad?: string;
   doliStatus?: "Reported" | "Not reported" | "Unknown";
+  sourceGroup?: string;
+  sourceLayer?: string;
+  sourceFilename?: string;
+  sourcePath?: string;
+  needsFieldVerification?: boolean;
+  outsideDistrictBoundaries?: boolean;
+  sourceDetails?: Record<string, unknown>;
 }
 
-export type AtlasFeature = Feature<Geometry, AtlasProperties>;
-export type AtlasFeatureCollection = FeatureCollection<Geometry, AtlasProperties>;
+export type AtlasFeature = Feature<Geometry | null, AtlasProperties>;
+export type AtlasFeatureCollection = FeatureCollection<Geometry | null, AtlasProperties>;
 
 const demoPoints: Array<{
   kind: "work" | "building" | "habitation";
@@ -288,7 +301,7 @@ export function filterAtlasFeatures(
     }
     if (
       search &&
-      !`${item.name} ${item.mandal} ${item.gramPanchayat} ${item.habitation}`
+      !`${item.name} ${item.mandal} ${item.gramPanchayat} ${item.habitation} ${JSON.stringify(item.sourceDetails ?? {})}`
         .toLocaleLowerCase()
         .includes(search)
     )

@@ -14,7 +14,7 @@ describe("Phase 3 authentication foundation", () => {
       loginSchema.safeParse({ identifier: "", password: "short", remember: false }).success,
     ).toBe(false);
     expect(
-      loginSchema.safeParse({ identifier: "field.user", password: "password123", remember: true })
+      loginSchema.safeParse({ identifier: "field.user", password: "password1234", remember: true })
         .success,
     ).toBe(true);
   });
@@ -25,14 +25,14 @@ describe("Phase 3 authentication foundation", () => {
   });
 
   it("creates role and permission data from the mock adapter", async () => {
-    const session = await mockAuthAdapter.login("field.engineer", "password123", false);
+    const session = await mockAuthAdapter.login("field.engineer", "password1234", false);
     expect(session.user.roles).toContain("field_engineer");
     expect(session.user.permissions).toContain("inspections:create");
     expect(await mockAuthAdapter.getSession()).not.toBeNull();
   });
 
   it("clears the mock session on logout", async () => {
-    await mockAuthAdapter.login("viewer", "password123", false);
+    await mockAuthAdapter.login("viewer", "password1234", false);
     await mockAuthAdapter.logout();
     expect(await mockAuthAdapter.getSession()).toBeNull();
   });

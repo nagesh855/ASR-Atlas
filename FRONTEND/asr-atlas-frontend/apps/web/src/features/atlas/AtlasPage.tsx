@@ -11,11 +11,11 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { translateDemoLabel } from "@asr-atlas/i18n";
+import { demoDataEnabled } from "../../api/runtime";
+import { getOfficialAtlasData } from "../../api/gis";
 import { demoMandals } from "../dashboard/demoData";
 import {
   demoAtlasData,
-  demoGramPanchayats,
-  demoHabitations,
   emptyAtlasFilters,
   filterAtlasFeatures,
   getAtlasData,
@@ -35,6 +35,7 @@ const layerOptions: Array<{ kind: AtlasKind; label: string }> = [
   { kind: "work", label: "atlas.workLocations" },
   { kind: "habitation", label: "nav.habitations" },
   { kind: "connectivity", label: "atlas.connectivityDemo" },
+  { kind: "source", label: "atlas.sourceRecords" },
 ];
 
 const mapRowColumns = [
@@ -58,11 +59,14 @@ function exportFile(filename: string, content: string, mimeType: string) {
 
 function FeatureDetails({ feature }: { feature: AtlasProperties }) {
   const { t } = useTranslation();
+  const sourceFields = Object.entries(feature.sourceDetails ?? {});
   return (
     <aside className="atlas-details" aria-label={t("atlas.selectedDetails")}>
       <div className="atlas-details__header">
         <div>
-          <span className="atlas-details__eyebrow">{t("atlas.mockDetails")}</span>
+          <span className="atlas-details__eyebrow">
+            {feature.sourceGroup ? t("atlas.sourceRecordDetails") : t("atlas.mockDetails")}
+          </span>
           <h3>{translateDemoLabel(feature.name, t)}</h3>
         </div>
       </div>
@@ -103,9 +107,11 @@ function FeatureDetails({ feature }: { feature: AtlasProperties }) {
               <dt>{t("atlas.connectivitySignal")}</dt>
               <dd>
                 {feature.suspectedNoRoad ? (
-                  <Badge tone="amber">{t("atlas.suspectedSignal")}</Badge>
+                  <Badge tone="amber">
+                    {demoDataEnabled ? t("atlas.suspectedSignal") : t("atlas.needsFieldCheck")}
+                  </Badge>
                 ) : (
-                  t("atlas.noSuspectedSignal")
+                  t(demoDataEnabled ? "atlas.noSuspectedSignal" : "common.notProvided")
                 )}
               </dd>
             </div>
@@ -127,6 +133,36 @@ function FeatureDetails({ feature }: { feature: AtlasProperties }) {
             </div>
           </>
         ) : null}
+        {feature.sourceGroup ? (
+          <>
+            <div>
+              <dt>{t("atlas.sourceFile")}</dt>
+              <dd>{feature.sourceFilename}</dd>
+            </div>
+            <div>
+              <dt>{t("atlas.sourceLayer")}</dt>
+              <dd>{feature.sourceLayer}</dd>
+            </div>
+            {feature.sourcePath ? (
+              <div>
+                <dt>{t("atlas.sourcePath")}</dt>
+                <dd>{feature.sourcePath}</dd>
+              </div>
+            ) : null}
+            {feature.needsFieldVerification ? (
+              <div>
+                <dt>{t("atlas.dataQuality")}</dt>
+                <dd>{t("atlas.needsFieldCheck")}</dd>
+              </div>
+            ) : null}
+            {sourceFields.map(([key, value]) => (
+              <div key={key}>
+                <dt>{key}</dt>
+                <dd>{typeof value === "string" ? value : JSON.stringify(value)}</dd>
+              </div>
+            ))}
+          </>
+        ) : null}
       </dl>
     </aside>
   );
@@ -134,13 +170,11 @@ function FeatureDetails({ feature }: { feature: AtlasProperties }) {
 
 export function AtlasPage() {
   const { t } = useTranslation();
-  const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ["atlas", "demo"],
-    queryFn: getAtlasData,
-    staleTime: 30_000,
-  });
   const [filters, setFilters] = useState(emptyAtlasFilters);
   const [view, setView] = useState<ViewMode>("map");
+  const [atlasRevision, setAtlasRevision] = useState<"atlas_original" | "atlas_alternate">(
+    "atlas_original",
+  );
   const [selectedFeature, setSelectedFeature] = useState<AtlasProperties | null>(null);
   const [visibleLayers, setVisibleLayers] = useState<Record<AtlasKind, boolean>>({
     road: true,
@@ -148,6 +182,13 @@ export function AtlasPage() {
     work: true,
     habitation: true,
     connectivity: true,
+    source: true,
+  });
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ["atlas", demoDataEnabled ? "demo" : "official", atlasRevision],
+    queryFn: ({ signal }) =>
+      demoDataEnabled ? getAtlasData() : getOfficialAtlasData(signal, atlasRevision),
+    staleTime: 30_000,
   });
 
   const features = data?.features ?? demoAtlasData.features;
@@ -156,22 +197,80 @@ export function AtlasPage() {
     [features, filters],
   );
   const filteredMapFeatures = useMemo(
-    () => filterAtlasFeatures(features, filters, new Set(layerOptions.map((layer) => layer.kind))),
+    () =>
+      filterAtlasFeatures(
+        features.filter(
+          (feature) => feature.geometry !== null && !feature.properties.outsideDistrictBoundaries,
+        ),
+        filters,
+        new Set(
+          (demoDataEnabled
+            ? layerOptions
+            : [
+                { kind: "road" as const },
+                { kind: "habitation" as const },
+                { kind: "source" as const },
+              ]
+          ).map((layer) => layer.kind),
+        ),
+      ),
     [features, filters],
   );
-  const gramPanchayats = useMemo(() => demoGramPanchayats(filters.mandal), [filters.mandal]);
+  const mandals = useMemo(
+    () =>
+      demoDataEnabled
+        ? demoMandals
+        : Array.from(
+            new Set(features.map((feature) => feature.properties.mandal).filter(Boolean)),
+          ).sort(),
+    [features],
+  );
+  const gramPanchayats = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          features
+            .filter(
+              (feature) =>
+                (!filters.mandal || feature.properties.mandal === filters.mandal) &&
+                feature.properties.gramPanchayat,
+            )
+            .map((feature) => feature.properties.gramPanchayat),
+        ),
+      ).sort(),
+    [features, filters.mandal],
+  );
   const habitations = useMemo(
-    () => demoHabitations(filters.gramPanchayat),
-    [filters.gramPanchayat],
+    () =>
+      Array.from(
+        new Set(
+          features
+            .filter(
+              (feature) =>
+                (!filters.gramPanchayat ||
+                  feature.properties.gramPanchayat === filters.gramPanchayat) &&
+                feature.properties.habitation,
+            )
+            .map((feature) => feature.properties.habitation),
+        ),
+      ).sort(),
+    [features, filters.gramPanchayat],
   );
   const departments = useMemo(
     () =>
       Array.from(
-        new Set(demoAtlasData.features.map((feature) => feature.properties.department)),
+        new Set(features.map((feature) => feature.properties.department).filter(Boolean)),
       ).sort(),
-    [],
+    [features],
   );
-  const workStatuses = ["Ongoing", "Completed", "Delayed"];
+  const workStatuses = demoDataEnabled ? ["Ongoing", "Completed", "Delayed"] : [];
+  const visibleLayerOptions = demoDataEnabled
+    ? layerOptions
+    : [
+        { kind: "road" as const, label: "nav.roads" },
+        { kind: "habitation" as const, label: "nav.habitations" },
+        { kind: "source" as const, label: "atlas.sourceRecords" },
+      ];
 
   function updateFilter<K extends keyof typeof filters>(key: K, value: (typeof filters)[K]) {
     setFilters((current) => ({ ...current, [key]: value }));
@@ -180,15 +279,18 @@ export function AtlasPage() {
   function handleExport(format: "csv" | "geojson") {
     if (format === "geojson") {
       exportFile(
-        "asr-atlas-demo-features.geojson",
+        `asr-atlas-${demoDataEnabled ? "demo" : "official"}-features.geojson`,
         JSON.stringify(
           {
             type: "FeatureCollection",
             features: filteredFeatures,
             metadata: {
-              source: "DEVELOPMENT MOCK DATA",
-              warning:
-                "Synthetic coordinates and records. Not real Paderu geography or infrastructure data.",
+              source: demoDataEnabled
+                ? "DEVELOPMENT MOCK DATA"
+                : "Imported ASR source KML and workbook records",
+              warning: demoDataEnabled
+                ? "Synthetic coordinates and records. Not real Paderu geography or infrastructure data."
+                : "Source attributes are preserved; records flagged for field verification are not confirmed facts.",
             },
           },
           null,
@@ -198,7 +300,7 @@ export function AtlasPage() {
       );
       return;
     }
-    const header = [
+    const fixedHeader = [
       "id",
       "kind",
       "name",
@@ -210,27 +312,48 @@ export function AtlasPage() {
       "suspectedNoRoad",
       "nearestMotorableRoad",
       "doliStatus",
+      "sourceGroup",
+      "sourceLayer",
+      "sourceFilename",
+      "sourcePath",
+      "needsFieldVerification",
     ];
+    const sourceHeaders = Array.from(
+      new Set(
+        filteredFeatures.flatMap((feature) => Object.keys(feature.properties.sourceDetails ?? {})),
+      ),
+    );
+    const header = [...fixedHeader, ...sourceHeaders];
+    const csvValue = (value: unknown) =>
+      JSON.stringify(
+        value !== null && typeof value === "object" ? JSON.stringify(value) : String(value ?? ""),
+      );
     const csv = [
       header.join(","),
       ...filteredFeatures.map((feature) =>
         header
           .map((key) =>
-            JSON.stringify(
-              String(feature.properties[key as keyof typeof feature.properties] ?? ""),
+            csvValue(
+              key in feature.properties
+                ? feature.properties[key as keyof typeof feature.properties]
+                : feature.properties.sourceDetails?.[key],
             ),
           )
           .join(","),
       ),
     ].join("\r\n");
-    exportFile("asr-atlas-demo-features.csv", csv, "text/csv;charset=utf-8");
+    exportFile(
+      `asr-atlas-${demoDataEnabled ? "demo" : "official"}-features.csv`,
+      csv,
+      "text/csv;charset=utf-8",
+    );
   }
 
   if (isLoading) {
     return (
       <div className="atlas-loading">
         <LoadingSkeleton lines={6} />
-        <p>{t("atlas.loadingDemo")}</p>
+        <p>{t(demoDataEnabled ? "atlas.loadingDemo" : "atlas.loadingOfficial")}</p>
       </div>
     );
   }
@@ -248,12 +371,16 @@ export function AtlasPage() {
     <section className="atlas-page" aria-labelledby="atlas-title">
       <header className="atlas-heading">
         <div>
-          <p className="ds-eyebrow">{t("atlas.eyebrow")}</p>
+          <p className="ds-eyebrow">
+            {t(demoDataEnabled ? "atlas.eyebrow" : "atlas.officialEyebrow")}
+          </p>
           <h1 id="atlas-title">{t("atlas.title")}</h1>
-          <p>{t("atlas.description")}</p>
+          <p>{t(demoDataEnabled ? "atlas.description" : "atlas.officialDescription")}</p>
         </div>
         <div className="atlas-heading__actions">
-          <span className="atlas-demo-tag">{t("atlas.demoTag")}</span>
+          <span className="atlas-demo-tag">
+            {t(demoDataEnabled ? "atlas.demoTag" : "atlas.officialTag")}
+          </span>
           <div className="atlas-view-switch" role="group" aria-label={t("atlas.view")}>
             <button type="button" aria-pressed={view === "map"} onClick={() => setView("map")}>
               {t("atlas.map")}
@@ -263,7 +390,7 @@ export function AtlasPage() {
             </button>
           </div>
           <select
-            aria-label={t("atlas.exportDemo")}
+            aria-label={t(demoDataEnabled ? "atlas.exportDemo" : "atlas.exportOfficial")}
             className="ds-select atlas-export"
             defaultValue=""
             onChange={(event) => {
@@ -278,11 +405,29 @@ export function AtlasPage() {
             <option value="csv">{t("atlas.downloadCsv")}</option>
             <option value="geojson">{t("atlas.downloadGeoJson")}</option>
           </select>
+          {!demoDataEnabled ? (
+            <select
+              aria-label={t("atlas.sourceRevision")}
+              className="ds-select atlas-export"
+              value={atlasRevision}
+              onChange={(event) =>
+                setAtlasRevision(
+                  event.target.value === "atlas_alternate" ? "atlas_alternate" : "atlas_original",
+                )
+              }
+            >
+              <option value="atlas_original">{t("atlas.atlasOriginal")}</option>
+              <option value="atlas_alternate">{t("atlas.atlasAlternate")}</option>
+            </select>
+          ) : null}
         </div>
       </header>
 
       <div className="atlas-disclaimer" role="note">
-        <strong>{t("atlas.schematicOnly")}</strong> {t("atlas.backendDisclaimer")}
+        <strong>
+          {t(demoDataEnabled ? "atlas.schematicOnly" : "atlas.officialDisclaimerTitle")}
+        </strong>{" "}
+        {t(demoDataEnabled ? "atlas.backendDisclaimer" : "atlas.officialDisclaimer")}
       </div>
 
       <div className="atlas-filters" aria-label={t("atlas.mapFilters")}>
@@ -311,8 +456,10 @@ export function AtlasPage() {
               }))
             }
           >
-            <option value="">{t("atlas.allMandalsDemo")}</option>
-            {demoMandals.map((mandal) => (
+            <option value="">
+              {t(demoDataEnabled ? "atlas.allMandalsDemo" : "atlas.allMandals")}
+            </option>
+            {mandals.map((mandal) => (
               <option key={mandal} value={mandal}>
                 {translateDemoLabel(mandal, t)}
               </option>
@@ -333,7 +480,9 @@ export function AtlasPage() {
               }))
             }
           >
-            <option value="">{t("atlas.allGramPanchayatsDemo")}</option>
+            <option value="">
+              {t(demoDataEnabled ? "atlas.allGramPanchayatsDemo" : "atlas.allGramPanchayats")}
+            </option>
             {gramPanchayats.map((gp) => (
               <option key={gp} value={gp}>
                 {translateDemoLabel(gp, t)}
@@ -349,7 +498,9 @@ export function AtlasPage() {
             value={filters.habitation}
             onChange={(event) => updateFilter("habitation", event.target.value)}
           >
-            <option value="">{t("atlas.allHabitationsDemo")}</option>
+            <option value="">
+              {t(demoDataEnabled ? "atlas.allHabitationsDemo" : "atlas.allHabitations")}
+            </option>
             {habitations.map((habitation) => (
               <option key={habitation} value={habitation}>
                 {translateDemoLabel(habitation, t)}
@@ -373,22 +524,24 @@ export function AtlasPage() {
             ))}
           </select>
         </div>
-        <div className="atlas-filter">
-          <label htmlFor="atlas-status">{t("atlas.workStatus")}</label>
-          <select
-            id="atlas-status"
-            className="ds-select"
-            value={filters.workStatus}
-            onChange={(event) => updateFilter("workStatus", event.target.value)}
-          >
-            <option value="">{t("atlas.allWorkStatuses")}</option>
-            {workStatuses.map((status) => (
-              <option key={status} value={status}>
-                {t(`atlas.status.${status.toLowerCase()}`)}
-              </option>
-            ))}
-          </select>
-        </div>
+        {demoDataEnabled ? (
+          <div className="atlas-filter">
+            <label htmlFor="atlas-status">{t("atlas.workStatus")}</label>
+            <select
+              id="atlas-status"
+              className="ds-select"
+              value={filters.workStatus}
+              onChange={(event) => updateFilter("workStatus", event.target.value)}
+            >
+              <option value="">{t("atlas.allWorkStatuses")}</option>
+              {workStatuses.map((status) => (
+                <option key={status} value={status}>
+                  {t(`atlas.status.${status.toLowerCase()}`)}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
       </div>
 
       {view === "map" ? (
@@ -396,7 +549,7 @@ export function AtlasPage() {
           <div className="atlas-map-column">
             <div className="atlas-layer-bar" aria-label={t("atlas.mapLayers")}>
               <strong>{t("atlas.layers")}</strong>
-              {layerOptions.map(({ kind, label }) => (
+              {visibleLayerOptions.map(({ kind, label }) => (
                 <label key={kind} className="atlas-layer-toggle">
                   <input
                     type="checkbox"
@@ -416,36 +569,49 @@ export function AtlasPage() {
                   visibleLayers={visibleLayers}
                   onFeatureSelect={setSelectedFeature}
                 />
-                <div className="atlas-map-caption">{t("atlas.mapCaption")}</div>
+                <div className="atlas-map-caption">
+                  {t(demoDataEnabled ? "atlas.mapCaption" : "atlas.mapCaptionOfficial")}
+                </div>
                 <div className="atlas-legend" aria-label={t("atlas.legend")}>
                   <strong>{t("atlas.legend")}</strong>
-                  <span>
-                    <i className="legend-dot legend-dot--work" />
-                    {t("atlas.workLocationDemo")}
-                  </span>
-                  <span>
-                    <i className="legend-dot legend-dot--building" />
-                    {t("atlas.buildingDemo")}
-                  </span>
-                  <span>
-                    <i className="legend-dot legend-dot--habitation" />
-                    {t("atlas.habitationDemo")}
-                  </span>
-                  <span>
-                    <i className="legend-dot legend-dot--suspected" />
-                    {t("atlas.suspectedNoRoad")}
-                  </span>
-                  <span>
-                    <i className="legend-line" />
-                    {t("atlas.roadSegmentDemo")}
-                  </span>
+                  {demoDataEnabled ? (
+                    <>
+                      <span>
+                        <i className="legend-dot legend-dot--work" />
+                        {t("atlas.workLocationDemo")}
+                      </span>
+                      <span>
+                        <i className="legend-dot legend-dot--building" />
+                        {t("atlas.buildingDemo")}
+                      </span>
+                      <span>
+                        <i className="legend-dot legend-dot--habitation" />
+                        {t("atlas.habitationDemo")}
+                      </span>
+                      <span>
+                        <i className="legend-dot legend-dot--suspected" />
+                        {t("atlas.suspectedNoRoad")}
+                      </span>
+                      <span>
+                        <i className="legend-line" />
+                        {t("atlas.roadSegmentDemo")}
+                      </span>
+                    </>
+                  ) : (
+                    <span>
+                      <i className="legend-dot legend-dot--source" />
+                      {t("atlas.sourceRecords")}
+                    </span>
+                  )}
                 </div>
               </div>
             ) : (
               <div className="atlas-empty">
                 <EmptyState
                   title={t("atlas.noMatchingMapFeatures")}
-                  description={t("atlas.changeFiltersDemo")}
+                  description={t(
+                    demoDataEnabled ? "atlas.changeFiltersDemo" : "atlas.changeFilters",
+                  )}
                   action={
                     <Button variant="secondary" onClick={() => setFilters(emptyAtlasFilters)}>
                       {t("atlas.clearFilters")}
@@ -460,7 +626,9 @@ export function AtlasPage() {
           ) : (
             <aside className="atlas-selection-hint">
               <strong>{t("atlas.featureDetails")}</strong>
-              <p>{t("atlas.selectMarkerHint")}</p>
+              <p>
+                {t(demoDataEnabled ? "atlas.selectMarkerHint" : "atlas.selectOfficialFeatureHint")}
+              </p>
               <p>{t("atlas.mapControlHint")}</p>
             </aside>
           )}
@@ -468,7 +636,7 @@ export function AtlasPage() {
       ) : filteredFeatures.length > 0 ? (
         <div className="ds-card atlas-list-card">
           <DataTable<AtlasFeature>
-            caption={t("atlas.filteredTable")}
+            caption={t(demoDataEnabled ? "atlas.filteredTable" : "atlas.filteredOfficialTable")}
             columns={mapRowColumns.map((column) => ({
               ...column,
               header: t(column.header),
@@ -485,7 +653,7 @@ export function AtlasPage() {
               },
             }))}
             rows={filteredFeatures}
-            empty={t("atlas.noMatchingMockFeatures")}
+            empty={t(demoDataEnabled ? "atlas.noMatchingMockFeatures" : "atlas.noMatchingRecords")}
           />
         </div>
       ) : (
@@ -503,7 +671,9 @@ export function AtlasPage() {
       )}
 
       <p className="atlas-result-count" aria-live="polite">
-        {t("atlas.showingFeatures", { count: filteredFeatures.length })}
+        {t(demoDataEnabled ? "atlas.showingFeatures" : "atlas.showingOfficialFeatures", {
+          count: filteredFeatures.length,
+        })}
       </p>
     </section>
   );

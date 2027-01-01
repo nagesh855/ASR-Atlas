@@ -268,6 +268,32 @@ class ImportRecord(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
 
 
+class OfficialSourceFeature(UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin, Base):
+    __tablename__ = "official_source_features"
+    source_filename: Mapped[str] = mapped_column(String(255))
+    source_sha256: Mapped[str] = mapped_column(String(64), index=True)
+    source_key: Mapped[str] = mapped_column(String(255))
+    source_group: Mapped[str] = mapped_column(String(40), index=True)
+    source_layer: Mapped[str] = mapped_column(String(128), index=True)
+    source_name: Mapped[str | None] = mapped_column(String(512))
+    source_path: Mapped[str | None] = mapped_column(Text)
+    mandal_id: Mapped[UUID | None] = mapped_column(ForeignKey("mandals.id"), index=True)
+    gram_panchayat_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("gram_panchayats.id"), index=True
+    )
+    habitation_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("habitations.id"), index=True
+    )
+    needs_field_verification: Mapped[bool] = mapped_column(Boolean, default=False)
+    geom: Mapped[object | None] = mapped_column(
+        Geometry("GEOMETRY", srid=4326, spatial_index=True)
+    )
+    properties: Mapped[dict] = mapped_column(JSONB, default=dict)
+    __table_args__ = (
+        UniqueConstraint("source_sha256", "source_key", name="uq_official_source_feature"),
+    )
+
+
 class Department(UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin, Base):
     __tablename__ = "departments"
     code: Mapped[str] = mapped_column(String(64), unique=True)
